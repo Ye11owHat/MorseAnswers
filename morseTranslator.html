@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0d12">
+    <meta name="description" content="Translate text to International Morse code and decode Morse back to text.">
+    <title>MorseAnswers</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="morseEngine.js" defer></script>
+    <script src="morseTranslator.js" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="site-header">
+        <a class="wordmark" href="index.html" aria-label="MorseAnswers home">
+          <span class="wordmark-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>MorseAnswers</span>
+        </a>
+        <nav class="header-links" aria-label="Site navigation">
+          <a class="home-nav" href="practice.html">Practice</a>
+          <a class="home-nav" href="index.html">Home <span aria-hidden="true">↗</span></a>
+        </nav>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <h1 class="eyebrow">MORSE CODE CONVERTER</h1>
+      </section>
+
+      <section class="converter-grid" aria-label="Morse code tools">
+        <article class="converter-card">
+          <div class="card-heading">
+            <div>
+              <span class="step-label">01 / ENCODE</span>
+              <h2>Text to Morse</h2>
+            </div>
+            <span class="direction-icon" aria-hidden="true">→</span>
+          </div>
+          <label for="text-input">Your message</label>
+          <textarea id="text-input" rows="4" placeholder="Type a message to convert…" spellcheck="false"></textarea>
+          <button class="primary-button" id="encode-button" type="button">
+            Convert to Morse <span aria-hidden="true">→</span>
+          </button>
+          <div class="result-block">
+            <div class="result-heading">
+              <span>INTERNATIONAL MORSE</span>
+              <span class="result-decoration" aria-hidden="true">···</span>
+            </div>
+            <output class="result-output morse-output" id="morse-output" aria-live="polite">Your Morse code will appear here.</output>
+            <p class="feedback" id="encode-feedback" aria-live="polite"></p>
+          </div>
+        </article>
+
+        <article class="converter-card">
+          <div class="card-heading">
+            <div>
+              <span class="step-label">02 / DECODE</span>
+              <h2>Morse to text</h2>
+            </div>
+            <span class="direction-icon reverse-icon" aria-hidden="true">←</span>
+          </div>
+          <label for="morse-input">Morse code <span class="label-hint">Separate letters with spaces, words with /</span></label>
+          <textarea id="morse-input" rows="4" placeholder=".... . .-.. .-.. --- / .-- --- .-. .-.. -.." spellcheck="false"></textarea>
+          <button class="secondary-button" id="decode-button" type="button">
+            Convert to text <span aria-hidden="true">→</span>
+          </button>
+          <div class="result-block">
+            <div class="result-heading">
+              <span>DECODED MESSAGE</span>
+              <span class="result-decoration" aria-hidden="true">ABC</span>
+            </div>
+            <output class="result-output text-output" id="text-output" aria-live="polite">Your decoded message will appear here.</output>
+            <p class="feedback" id="decode-feedback" aria-live="polite"></p>
+          </div>
+        </article>
+      </section>
+
+      <div class="page-footer">
+        <p>International Morse code <span aria-hidden="true">·</span> Made for the curious</p>
+        <button class="clear-button" id="clear-button" type="button">Clear all <span aria-hidden="true">×</span></button>
+      </div>
+    </main>
+  </body>
+</html>

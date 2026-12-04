@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0d12">
+    <meta name="description" content="Practice International Morse code with flashcards and simulated press and ring challenges.">
+    <title>Practice Morse — MorseAnswers</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="morseEngine.js" defer></script>
+    <script src="practice.js" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="site-header">
+        <a class="wordmark" href="index.html" aria-label="MorseAnswers home">
+          <span class="wordmark-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>MorseAnswers</span>
+        </a>
+        <nav class="header-links" aria-label="Site navigation">
+          <a class="home-nav" href="morseTranslator.html">Translator</a>
+          <a class="home-nav" href="index.html">Home <span aria-hidden="true">↗</span></a>
+        </nav>
+      </header>
+
+      <section class="intro practice-intro" aria-labelledby="page-title">
+        <p class="eyebrow">MORSE RING / PRACTICE</p>
+        <h1 id="page-title">Practice your<br><span>signal.</span></h1>
+        <p class="intro-copy">Build your Morse fluency, one signal at a time.</p>
+      </section>
+
+      <section class="practice-area" aria-label="Morse practice">
+        <div class="practice-toolbar">
+          <label class="difficulty-control" for="difficulty-level">
+            <span>DIFFICULTY</span>
+            <select id="difficulty-level">
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </label>
+
+          <div class="practice-stats" aria-label="Practice stats">
+            <div class="practice-stat">
+              <span>SCORE</span>
+              <strong id="score">0</strong>
+            </div>
+            <div class="practice-stat">
+              <span>ACCURACY</span>
+              <strong id="accuracy">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="practice-tabs" role="group" aria-label="Practice mode">
+          <button class="mode-tab is-active" type="button" data-mode="flashcards" aria-controls="flashcards-panel" aria-pressed="true">Flashcards</button>
+          <button class="mode-tab" type="button" data-mode="press" aria-controls="ring-panel" aria-pressed="false">Press</button>
+          <button class="mode-tab" type="button" data-mode="ring" aria-controls="ring-panel" aria-pressed="false">Ring</button>
+        </div>
+
+        <section class="practice-panel" id="flashcards-panel" aria-labelledby="flashcards-title">
+          <div class="practice-panel-heading">
+            <div>
+              <span class="step-label">01 / RECOGNIZE</span>
+              <h2 id="flashcards-title">Flashcards</h2>
+            </div>
+            <span class="direction-icon" aria-hidden="true">···</span>
+          </div>
+          <p class="practice-instruction">Which character does this Morse code represent?</p>
+          <div class="flash-prompt" aria-label="Morse code prompt">
+            <span class="prompt-kicker">MORSE CODE</span>
+            <output class="flash-symbol morse-output" id="flash-prompt" aria-live="polite"></output>
+          </div>
+          <label for="flash-answer">Your answer</label>
+          <input class="practice-input" id="flash-answer" type="text" maxlength="1" autocomplete="off" placeholder="Type a letter or symbol">
+          <button class="primary-button practice-submit" id="flash-submit" type="button">Check answer <span aria-hidden="true">→</span></button>
+          <p class="practice-feedback" id="flash-feedback" aria-live="polite"></p>
+        </section>
+
+        <section class="practice-panel" id="ring-panel" aria-labelledby="ring-title" hidden>
+          <div class="practice-panel-heading">
+            <div>
+              <span class="step-label" id="ring-step-label">02 / PRESS</span>
+              <h2 id="ring-title">Ring challenge</h2>
+            </div>
+            <span class="direction-icon" aria-hidden="true">●</span>
+          </div>
+          <p class="practice-instruction" id="ring-instruction">Tap the simulated button for a dot, or press and hold for a dash. Pause between letters; select Word gap between words.</p>
+          <div class="sentence-prompt">
+            <span class="prompt-kicker">YOUR SENTENCE</span>
+            <p class="prompt-sentence" id="ring-prompt"></p>
+          </div>
+          <div class="ring-control">
+            <button class="ring-button" id="ring-button" type="button" aria-label="Simulated ring button" aria-pressed="false">
+              <span class="ring-button-label">PRESS</span>
+            </button>
+            <p class="ring-status" id="ring-status" aria-live="polite">Ready when you are.</p>
+          </div>
+          <div class="ring-entry">
+            <div class="ring-entry-heading">
+              <span class="prompt-kicker">YOUR SIGNAL</span>
+              <button class="word-gap-button" id="word-gap-button" type="button">Word gap <span aria-hidden="true">/</span></button>
+            </div>
+            <output class="ring-preview morse-output" id="ring-preview" aria-live="polite">Your Morse will appear here.</output>
+          </div>
+          <button class="primary-button practice-submit" id="ring-submit" type="button">Check answer <span aria-hidden="true">→</span></button>
+          <p class="practice-feedback" id="ring-feedback" aria-live="polite"></p>
+        </section>
+
+        <div class="practice-actions">
+          <button class="clear-button restart-button" id="restart-button" type="button">Restart <span aria-hidden="true">↻</span></button>
+          <button class="primary-button next-button" id="next-button" type="button">Next question <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <footer class="home-footer practice-footer">
+        <p>International Morse code <span aria-hidden="true">·</span> Practice at your own pace</p>
+      </footer>
+    </main>
+  </body>
+</html>
