@@ -380,10 +380,13 @@ h1 span {
   font: inherit;
   text-align: center;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .flash-prompt:hover,
+.flash-prompt:active,
 .flash-prompt:focus-visible {
   border-color: #8caa50;
   background-color: rgba(8, 10, 14, 0.7);
@@ -818,6 +821,17 @@ button {
 
   .practice-stat {
     flex: 1;
+  }
+
+  .difficulty-control select,
+  .mode-tab,
+  .word-gap-button,
+  .practice-actions button {
+    min-height: 44px;
+  }
+
+  .practice-actions {
+    gap: 12px;
   }
 
   .practice-panel {
