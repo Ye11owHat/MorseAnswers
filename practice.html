@@ -66,15 +66,12 @@
             </div>
             <span class="direction-icon" aria-hidden="true">···</span>
           </div>
-          <p class="practice-instruction">Which character does this Morse code represent?</p>
-          <div class="flash-prompt" aria-label="Morse code prompt">
+          <p class="practice-instruction">Click the card to reveal the character this Morse code represents.</p>
+          <button class="flash-prompt" id="flash-prompt" type="button" aria-label="Reveal the character represented by this Morse code" aria-controls="flash-reveal" aria-expanded="false">
             <span class="prompt-kicker">MORSE CODE</span>
-            <output class="flash-symbol morse-output" id="flash-prompt" aria-live="polite"></output>
-          </div>
-          <label for="flash-answer">Your answer</label>
-          <input class="practice-input" id="flash-answer" type="text" maxlength="1" autocomplete="off" placeholder="Type a letter or symbol">
-          <button class="primary-button practice-submit" id="flash-submit" type="button">Check answer <span aria-hidden="true">→</span></button>
-          <p class="practice-feedback" id="flash-feedback" aria-live="polite"></p>
+            <output class="flash-symbol morse-output" id="flash-code" aria-live="polite"></output>
+            <output class="flash-reveal" id="flash-reveal" aria-live="polite" hidden></output>
+          </button>
         </section>
 
         <section class="practice-panel" id="ring-panel" aria-labelledby="ring-title" hidden>

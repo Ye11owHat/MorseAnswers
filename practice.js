@@ -30,8 +30,8 @@ const CHALLENGE_SENTENCES = {
 
 const modeButtons = [...document.querySelectorAll(".mode-tab")];
 const flashPrompt = document.querySelector("#flash-prompt");
-const flashAnswer = document.querySelector("#flash-answer");
-const flashFeedback = document.querySelector("#flash-feedback");
+const flashCode = document.querySelector("#flash-code");
+const flashReveal = document.querySelector("#flash-reveal");
 const ringPrompt = document.querySelector("#ring-prompt");
 const ringFeedback = document.querySelector("#ring-feedback");
 
@@ -86,8 +86,9 @@ function resetRingInput() {
 
 function prepareQuestion() {
   answered = false;
-  flashAnswer.value = "";
-  setFeedback(flashFeedback, "", false);
+  flashReveal.textContent = "";
+  flashReveal.hidden = true;
+  flashPrompt.setAttribute("aria-expanded", "false");
   setFeedback(ringFeedback, "", false);
 
   if (activeMode === "flashcards") {
@@ -95,8 +96,7 @@ function prepareQuestion() {
       .filter((character) => character !== lastFlashCharacter);
     currentCharacter = randomItem(availableCharacters.length ? availableCharacters : DIFFICULTY_CHARACTERS[difficultySelect.value]);
     lastFlashCharacter = currentCharacter;
-    flashPrompt.textContent = MORSE_CODE[currentCharacter];
-    flashAnswer.focus();
+    flashCode.textContent = MORSE_CODE[currentCharacter];
   } else {
     currentSentence = chooseSentence();
     ringPrompt.textContent = currentSentence;
@@ -207,16 +207,14 @@ function recordAnswer(isCorrect, feedbackElement, correctAnswer) {
   updateStats();
 }
 
-function submitFlashcard() {
+function revealFlashcard() {
   if (answered) {
     return;
   }
-  const guess = flashAnswer.value.trim().toUpperCase();
-  if (!guess) {
-    flashAnswer.focus();
-    return;
-  }
-  recordAnswer(guess === currentCharacter, flashFeedback, `${currentCharacter} (${MORSE_CODE[currentCharacter]})`);
+  flashReveal.textContent = `Answer: ${currentCharacter}`;
+  flashReveal.hidden = false;
+  flashPrompt.setAttribute("aria-expanded", "true");
+  answered = true;
 }
 
 function submitRingChallenge() {
@@ -259,13 +257,8 @@ restartButton.addEventListener("click", () => {
   prepareQuestion();
 });
 
-document.querySelector("#flash-submit").addEventListener("click", submitFlashcard);
+flashPrompt.addEventListener("click", revealFlashcard);
 document.querySelector("#ring-submit").addEventListener("click", submitRingChallenge);
-flashAnswer.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    submitFlashcard();
-  }
-});
 ringButton.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   ringButton.setPointerCapture(event.pointerId);
