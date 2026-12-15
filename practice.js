@@ -38,6 +38,7 @@ const wpmValue = document.querySelector("#wpm-value");
 const letterGapInput = document.querySelector("#letter-gap");
 const letterGapValue = document.querySelector("#letter-gap-value");
 const autoAnswerInput = document.querySelector("#auto-answer");
+const speakLettersInput = document.querySelector("#speak-letters");
 const autoDelayInput = document.querySelector("#auto-delay");
 const autoDelayValue = document.querySelector("#auto-delay-value");
 const playbackStatus = document.querySelector("#playback-status");
@@ -400,7 +401,7 @@ async function playRandomizerBatch(generateNewBatch) {
       revealRandomizerAnswerButton.disabled = true;
       playbackStatus.textContent = `Answer: ${randomizerBatch.join(" ")}`;
 
-      if ("speechSynthesis" in window) {
+      if (speakLettersInput.checked && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(randomizerBatch.join(", "));
         utterance.rate = 0.8;
@@ -511,6 +512,11 @@ autoAnswerInput.addEventListener("change", () => {
   stopRandomizerPlayback();
   if (activeMode === "randomizer") {
     resetRandomizerRound();
+  }
+});
+speakLettersInput.addEventListener("change", () => {
+  if (!speakLettersInput.checked) {
+    window.speechSynthesis?.cancel();
   }
 });
 autoDelayInput.addEventListener("input", () => {
