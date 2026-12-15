@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b0d12">
-    <meta name="description" content="Practice International Morse code with flashcards and simulated press and ring challenges.">
+    <meta name="description" content="Practice International Morse code with random audio batches and simulated press and ring challenges.">
     <title>Practice Morse — MorseAnswers</title>
     <link rel="stylesheet" href="style.css">
     <script src="morseEngine.js" defer></script>
@@ -53,25 +53,82 @@
         </div>
 
         <div class="practice-tabs" role="group" aria-label="Practice mode">
-          <button class="mode-tab is-active" type="button" data-mode="flashcards" aria-controls="flashcards-panel" aria-pressed="true">Flashcards</button>
+          <button class="mode-tab is-active" type="button" data-mode="randomizer" aria-controls="randomizer-panel" aria-pressed="true">Listening</button>
           <button class="mode-tab" type="button" data-mode="press" aria-controls="ring-panel" aria-pressed="false">Press</button>
           <button class="mode-tab" type="button" data-mode="ring" aria-controls="ring-panel" aria-pressed="false">Ring</button>
         </div>
 
-        <section class="practice-panel" id="flashcards-panel" aria-labelledby="flashcards-title">
+        <section class="practice-panel" id="randomizer-panel" aria-labelledby="randomizer-title">
           <div class="practice-panel-heading">
             <div>
-              <span class="step-label">01 / RECOGNIZE</span>
-              <h2 id="flashcards-title">Flashcards</h2>
+              <span class="step-label">01 / LISTEN</span>
+              <h2 id="randomizer-title">Random Morse</h2>
             </div>
-            <span class="direction-icon" aria-hidden="true">···</span>
+            <span class="direction-icon" aria-hidden="true">●)</span>
           </div>
-          <p class="practice-instruction">Tap the card to reveal the character this Morse code represents.</p>
-          <button class="flash-prompt" id="flash-prompt" type="button" aria-label="Reveal the character represented by this Morse code" aria-controls="flash-reveal" aria-expanded="false">
-            <span class="prompt-kicker">MORSE CODE</span>
-            <output class="flash-symbol morse-output" id="flash-code" aria-live="polite"></output>
-            <output class="flash-reveal" id="flash-reveal" aria-live="polite" hidden></output>
-          </button>
+
+          <div class="randomizer-settings">
+            <fieldset class="letter-picker">
+              <legend>LETTERS TO PRACTICE</legend>
+              <div class="letter-picker-actions">
+                <button type="button" id="select-all-letters">All</button>
+                <button type="button" id="select-common-letters">Common</button>
+                <button type="button" id="clear-letters">Clear</button>
+              </div>
+              <div class="letter-grid" id="letter-grid" aria-label="Choose practice letters"></div>
+            </fieldset>
+
+            <div class="randomizer-options">
+              <label for="batch-size">
+                <span>LETTERS PER ROUND</span>
+                <select id="batch-size">
+                  <option value="random">Random</option>
+                  <option value="1">1 letter</option>
+                  <option value="2">2 letters</option>
+                  <option value="3" selected>3 letters</option>
+                  <option value="5">5 letters</option>
+                  <option value="10">10 letters</option>
+                </select>
+              </label>
+
+              <label for="wpm">
+                <span>CHARACTER SPEED <strong id="wpm-value">18 WPM</strong></span>
+                <input id="wpm" type="range" min="5" max="40" value="18" step="1">
+              </label>
+
+              <label for="letter-gap">
+                <span>LETTER GAP <strong id="letter-gap-value">3 dots</strong></span>
+                <input id="letter-gap" type="range" min="1" max="10" value="3" step="1">
+              </label>
+
+              <label class="randomizer-toggle" for="auto-answer">
+                <input id="auto-answer" type="checkbox">
+                <span>Continuous: play, speak, repeat</span>
+              </label>
+
+              <label for="auto-delay">
+                <span>ANSWER DELAY <strong id="auto-delay-value">3 seconds</strong></span>
+                <input id="auto-delay" type="range" min="1" max="15" value="3" step="1">
+              </label>
+            </div>
+          </div>
+
+          <div class="randomizer-player">
+            <span class="prompt-kicker">CURRENT ROUND</span>
+            <output class="playback-status" id="playback-status" aria-live="polite">Choose letters, then play.</output>
+            <div class="randomizer-play-actions">
+              <button class="secondary-button" id="play-randomizer" type="button">Play <span aria-hidden="true">▶</span></button>
+              <button class="secondary-button" id="replay-randomizer" type="button" disabled>Replay <span aria-hidden="true">↻</span></button>
+            </div>
+          </div>
+
+          <label class="randomizer-answer" for="randomizer-answer-input">
+            <span>YOUR ANSWER</span>
+            <input class="practice-input" id="randomizer-answer-input" type="text" autocomplete="off" autocapitalize="characters" placeholder="Type the letters you heard" disabled>
+          </label>
+          <button class="primary-button practice-submit" id="randomizer-submit" type="button" disabled>Check answer <span aria-hidden="true">→</span></button>
+          <button class="clear-button reveal-answer-button" id="reveal-randomizer-answer" type="button" disabled>Reveal answer</button>
+          <p class="practice-feedback" id="randomizer-feedback" aria-live="polite"></p>
         </section>
 
         <section class="practice-panel" id="ring-panel" aria-labelledby="ring-title" hidden>

@@ -10,7 +10,6 @@ const ringButton = document.querySelector("#ring-button");
 const ringStatus = document.querySelector("#ring-status");
 const ringPreview = document.querySelector("#ring-preview");
 const wordGapButton = document.querySelector("#word-gap-button");
-const flashPanel = document.querySelector("#flashcards-panel");
 const ringPanel = document.querySelector("#ring-panel");
 const ringTitle = document.querySelector("#ring-title");
 const ringStepLabel = document.querySelector("#ring-step-label");
@@ -23,31 +22,50 @@ const DIFFICULTY_CHARACTERS = {
 };
 
 const CHALLENGE_SENTENCES = {
-  beginner: ["SOS", "MEET ME", "GO NOW", "STAY CALM", "HELLO"],
+  beginner: ["SOS", "MEET ME", "NOON", "TONE", "STONE", "AT ONE", "SOON"],
   intermediate: ["SAVE WATER", "TRUST YOURSELF", "KEEP MOVING", "MEET AT NOON", "SEND HELP"],
   advanced: ["PRACTICE MAKES PROGRESS", "THE QUICK BROWN FOX", "ALWAYS KEEP LEARNING", "MORSE CODE CONNECTS US"]
 };
 
 const modeButtons = [...document.querySelectorAll(".mode-tab")];
-const flashPrompt = document.querySelector("#flash-prompt");
-const flashCode = document.querySelector("#flash-code");
-const flashReveal = document.querySelector("#flash-reveal");
 const ringPrompt = document.querySelector("#ring-prompt");
 const ringFeedback = document.querySelector("#ring-feedback");
+const randomizerPanel = document.querySelector("#randomizer-panel");
+const letterGrid = document.querySelector("#letter-grid");
+const batchSizeSelect = document.querySelector("#batch-size");
+const wpmInput = document.querySelector("#wpm");
+const wpmValue = document.querySelector("#wpm-value");
+const letterGapInput = document.querySelector("#letter-gap");
+const letterGapValue = document.querySelector("#letter-gap-value");
+const autoAnswerInput = document.querySelector("#auto-answer");
+const autoDelayInput = document.querySelector("#auto-delay");
+const autoDelayValue = document.querySelector("#auto-delay-value");
+const playbackStatus = document.querySelector("#playback-status");
+const playRandomizerButton = document.querySelector("#play-randomizer");
+const replayRandomizerButton = document.querySelector("#replay-randomizer");
+const randomizerAnswerInput = document.querySelector("#randomizer-answer-input");
+const randomizerSubmitButton = document.querySelector("#randomizer-submit");
+const revealRandomizerAnswerButton = document.querySelector("#reveal-randomizer-answer");
+const randomizerFeedback = document.querySelector("#randomizer-feedback");
 
-let activeMode = "flashcards";
+let activeMode = "randomizer";
 let score = 0;
 let attempts = 0;
 let answered = false;
-let currentCharacter = "";
 let currentSentence = "";
-let lastFlashCharacter = "";
 let ringTokens = [];
 let currentRingLetter = "";
 let ringPressStartedAt = null;
 let lastRingReleaseAt = 0;
 let ringLetterTimer = null;
 let keyboardPressKey = null;
+let randomizerBatch = [];
+let previousRandomizerBatch = "";
+let playbackId = 0;
+let audioContext = null;
+let playbackCompletionTimer = null;
+let autoAdvanceTimer = null;
+const activeAudioNodes = new Set();
 
 const DOT_DASH_THRESHOLD_MS = 230;
 const LETTER_PAUSE_MS = 700;
@@ -69,7 +87,13 @@ function updateStats() {
 }
 
 function chooseSentence() {
-  return randomItem(CHALLENGE_SENTENCES[difficultySelect.value]);
+  const difficulty = difficultySelect.value;
+  const allowedCharacters = new Set(DIFFICULTY_CHARACTERS[difficulty]);
+  const matchingSentences = CHALLENGE_SENTENCES[difficulty].filter((sentence) =>
+    [...sentence].every((character) => character === " " || allowedCharacters.has(character))
+  );
+
+  return randomItem(matchingSentences.length ? matchingSentences : CHALLENGE_SENTENCES[difficulty]);
 }
 
 function resetRingInput() {
@@ -86,17 +110,23 @@ function resetRingInput() {
 
 function prepareQuestion() {
   answered = false;
-  flashReveal.textContent = "";
-  flashReveal.hidden = true;
-  flashPrompt.setAttribute("aria-expanded", "false");
   setFeedback(ringFeedback, "", false);
+  setFeedback(randomizerFeedback, "", false);
 
-  if (activeMode === "flashcards") {
-    const availableCharacters = DIFFICULTY_CHARACTERS[difficultySelect.value]
-      .filter((character) => character !== lastFlashCharacter);
-    currentCharacter = randomItem(availableCharacters.length ? availableCharacters : DIFFICULTY_CHARACTERS[difficultySelect.value]);
-    lastFlashCharacter = currentCharacter;
-    flashCode.textContent = MORSE_CODE[currentCharacter];
+  if (activeMode === "randomizer") {
+    stopRandomizerPlayback();
+    randomizerBatch = [];
+    replayRandomizerButton.disabled = true;
+    randomizerAnswerInput.value = "";
+    randomizerAnswerInput.disabled = true;
+    randomizerSubmitButton.disabled = true;
+    revealRandomizerAnswerButton.disabled = true;
+    playbackStatus.textContent = autoAnswerInput.checked
+      ? "Preparing an automatic round..."
+      : "Choose letters, then play.";
+    if (autoAnswerInput.checked) {
+      window.setTimeout(() => playRandomizerBatch(true), 100);
+    }
   } else {
     currentSentence = chooseSentence();
     ringPrompt.textContent = currentSentence;
@@ -105,14 +135,15 @@ function prepareQuestion() {
 }
 
 function setMode(mode) {
+  stopRandomizerPlayback();
   activeMode = mode;
   for (const button of modeButtons) {
     const isActive = button.dataset.mode === mode;
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-pressed", String(isActive));
   }
-  flashPanel.hidden = mode !== "flashcards";
-  ringPanel.hidden = mode === "flashcards";
+  randomizerPanel.hidden = mode !== "randomizer";
+  ringPanel.hidden = mode === "randomizer";
   ringTitle.textContent = mode === "press" ? "Press challenge" : "Ring challenge";
   ringStepLabel.textContent = mode === "press" ? "02 / PRESS" : "03 / RING";
   ringInstruction.textContent = mode === "press"
@@ -207,14 +238,213 @@ function recordAnswer(isCorrect, feedbackElement, correctAnswer) {
   updateStats();
 }
 
-function revealFlashcard() {
-  if (answered) {
+function getSelectedLetters() {
+  return [...document.querySelectorAll(".randomizer-letter:checked")]
+    .map((checkbox) => checkbox.value);
+}
+
+function buildLetterGrid() {
+  const commonLetters = new Set("ETAINMSO");
+  letterGrid.replaceChildren();
+
+  for (const character of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "randomizer-letter";
+    checkbox.value = character;
+    checkbox.checked = commonLetters.has(character);
+
+    const text = document.createElement("span");
+    text.textContent = character;
+    label.append(checkbox, text);
+    letterGrid.append(label);
+  }
+}
+
+function resetRandomizerRound() {
+  prepareQuestion();
+}
+
+function generateRandomizerBatch() {
+  const selectedLetters = getSelectedLetters();
+  if (!selectedLetters.length) {
+    playbackStatus.textContent = "Select at least one letter.";
+    return false;
+  }
+
+  const configuredBatchSize = batchSizeSelect.value;
+  const batchSize = configuredBatchSize === "random"
+    ? 1 + Math.floor(Math.random() * selectedLetters.length)
+    : Math.min(Number(configuredBatchSize), selectedLetters.length);
+  let nextBatch = [];
+
+  do {
+    const pool = [...selectedLetters];
+    nextBatch = [];
+    while (nextBatch.length < batchSize) {
+      const index = Math.floor(Math.random() * pool.length);
+      nextBatch.push(pool.splice(index, 1)[0]);
+    }
+  } while (batchSize > 1 && nextBatch.join("") === previousRandomizerBatch && selectedLetters.length > 1);
+
+  randomizerBatch = nextBatch;
+  previousRandomizerBatch = nextBatch.join("");
+  return true;
+}
+
+function stopRandomizerPlayback() {
+  playbackId += 1;
+  window.speechSynthesis?.cancel();
+  window.clearTimeout(playbackCompletionTimer);
+  window.clearTimeout(autoAdvanceTimer);
+  playbackCompletionTimer = null;
+  autoAdvanceTimer = null;
+  for (const node of activeAudioNodes) {
+    try {
+      node.stop();
+    } catch (_error) {
+      // The node may already have stopped naturally.
+    }
+  }
+  activeAudioNodes.clear();
+}
+
+async function playRandomizerBatch(generateNewBatch) {
+  if (generateNewBatch && !generateRandomizerBatch()) {
     return;
   }
-  flashReveal.textContent = `Answer: ${currentCharacter}`;
-  flashReveal.hidden = false;
-  flashPrompt.setAttribute("aria-expanded", "true");
+  if (!randomizerBatch.length) {
+    playbackStatus.textContent = "Generate a round by pressing Play.";
+    return;
+  }
+
+  stopRandomizerPlayback();
+  const currentPlaybackId = playbackId;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    playbackStatus.textContent = "Web Audio is not supported in this browser.";
+    return;
+  }
+
+  try {
+    audioContext = audioContext || new AudioContextClass();
+    await audioContext.resume();
+  } catch (_error) {
+    playbackStatus.textContent = "Audio could not be started.";
+    return;
+  }
+
+  answered = false;
+  setFeedback(randomizerFeedback, "", false);
+  randomizerAnswerInput.value = "";
+  randomizerAnswerInput.disabled = true;
+  randomizerSubmitButton.disabled = true;
+  revealRandomizerAnswerButton.disabled = true;
+  replayRandomizerButton.disabled = true;
+  playRandomizerButton.disabled = true;
+  playbackStatus.textContent = "Playing...";
+
+  const wpm = Number(wpmInput.value);
+  const dotMs = 1200 / wpm;
+  const letterGapDots = Number(letterGapInput.value);
+  let elapsedMs = 250;
+
+  for (let letterIndex = 0; letterIndex < randomizerBatch.length; letterIndex += 1) {
+    const character = randomizerBatch[letterIndex];
+    const code = MORSE_CODE[character];
+
+    for (let symbolIndex = 0; symbolIndex < code.length; symbolIndex += 1) {
+      const durationMs = code[symbolIndex] === "-" ? dotMs * 3 : dotMs;
+      const startOffset = elapsedMs;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const startTime = audioContext.currentTime + startOffset / 1000;
+      const endTime = startTime + durationMs / 1000;
+
+      oscillator.type = "sine";
+      oscillator.frequency.value = 600;
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.28, startTime + 0.006);
+      gain.gain.setValueAtTime(0.28, Math.max(startTime + 0.006, endTime - 0.006));
+      gain.gain.exponentialRampToValueAtTime(0.0001, endTime);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      activeAudioNodes.add(oscillator);
+      oscillator.addEventListener("ended", () => activeAudioNodes.delete(oscillator));
+      oscillator.start(startTime);
+      oscillator.stop(endTime);
+
+      elapsedMs += durationMs;
+      if (symbolIndex < code.length - 1) {
+        elapsedMs += dotMs;
+      }
+    }
+
+    if (letterIndex < randomizerBatch.length - 1) {
+      elapsedMs += dotMs * letterGapDots;
+    }
+  }
+
+  playbackCompletionTimer = window.setTimeout(() => {
+    if (playbackId !== currentPlaybackId) {
+      return;
+    }
+
+    replayRandomizerButton.disabled = false;
+    playRandomizerButton.disabled = false;
+
+    if (autoAnswerInput.checked) {
+      randomizerAnswerInput.disabled = true;
+      randomizerSubmitButton.disabled = true;
+      revealRandomizerAnswerButton.disabled = true;
+      playbackStatus.textContent = `Answer: ${randomizerBatch.join(" ")}`;
+
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(randomizerBatch.join(", "));
+        utterance.rate = 0.8;
+        utterance.pitch = 1;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      autoAdvanceTimer = window.setTimeout(() => {
+        if (activeMode === "randomizer" && autoAnswerInput.checked) {
+          prepareQuestion();
+        }
+      }, Number(autoDelayInput.value) * 1000);
+    } else {
+      playbackStatus.textContent = "Answer now.";
+      randomizerAnswerInput.disabled = false;
+      randomizerSubmitButton.disabled = false;
+      revealRandomizerAnswerButton.disabled = false;
+      randomizerAnswerInput.focus();
+    }
+  }, elapsedMs + 100);
+}
+
+function submitRandomizerAnswer() {
+  if (answered || !randomizerBatch.length) {
+    return;
+  }
+
+  const normalizedAnswer = randomizerAnswerInput.value.toUpperCase().replace(/[^A-Z]/g, "");
+  const correctAnswer = randomizerBatch.join("");
+  recordAnswer(normalizedAnswer === correctAnswer, randomizerFeedback, correctAnswer);
+  randomizerAnswerInput.disabled = true;
+  randomizerSubmitButton.disabled = true;
+}
+
+function revealRandomizerAnswer() {
+  if (answered || !randomizerBatch.length) {
+    return;
+  }
   answered = true;
+  playbackStatus.textContent = `Answer: ${randomizerBatch.join(" ")}`;
+  setFeedback(randomizerFeedback, `The letters were ${randomizerBatch.join(" ")}.`, false);
+  randomizerAnswerInput.disabled = true;
+  randomizerSubmitButton.disabled = true;
+  revealRandomizerAnswerButton.disabled = true;
 }
 
 function submitRingChallenge() {
@@ -241,6 +471,63 @@ for (const button of modeButtons) {
   button.addEventListener("click", () => setMode(button.dataset.mode));
 }
 
+buildLetterGrid();
+
+document.querySelector("#select-all-letters").addEventListener("click", () => {
+  for (const checkbox of document.querySelectorAll(".randomizer-letter")) {
+    checkbox.checked = true;
+  }
+  resetRandomizerRound();
+});
+
+document.querySelector("#select-common-letters").addEventListener("click", () => {
+  const commonLetters = new Set("ETAINMSO");
+  for (const checkbox of document.querySelectorAll(".randomizer-letter")) {
+    checkbox.checked = commonLetters.has(checkbox.value);
+  }
+  resetRandomizerRound();
+});
+
+document.querySelector("#clear-letters").addEventListener("click", () => {
+  for (const checkbox of document.querySelectorAll(".randomizer-letter")) {
+    checkbox.checked = false;
+  }
+  resetRandomizerRound();
+});
+
+letterGrid.addEventListener("change", resetRandomizerRound);
+batchSizeSelect.addEventListener("change", resetRandomizerRound);
+wpmInput.addEventListener("input", () => {
+  wpmValue.textContent = `${wpmInput.value} WPM`;
+  stopRandomizerPlayback();
+});
+wpmInput.addEventListener("change", resetRandomizerRound);
+letterGapInput.addEventListener("input", () => {
+  letterGapValue.textContent = `${letterGapInput.value} dots`;
+  stopRandomizerPlayback();
+});
+letterGapInput.addEventListener("change", resetRandomizerRound);
+autoAnswerInput.addEventListener("change", () => {
+  stopRandomizerPlayback();
+  if (activeMode === "randomizer") {
+    resetRandomizerRound();
+  }
+});
+autoDelayInput.addEventListener("input", () => {
+  autoDelayValue.textContent = `${autoDelayInput.value} seconds`;
+  stopRandomizerPlayback();
+});
+autoDelayInput.addEventListener("change", resetRandomizerRound);
+playRandomizerButton.addEventListener("click", () => playRandomizerBatch(true));
+replayRandomizerButton.addEventListener("click", () => playRandomizerBatch(false));
+randomizerSubmitButton.addEventListener("click", submitRandomizerAnswer);
+revealRandomizerAnswerButton.addEventListener("click", revealRandomizerAnswer);
+randomizerAnswerInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    submitRandomizerAnswer();
+  }
+});
+
 difficultySelect.addEventListener("change", () => {
   score = 0;
   attempts = 0;
@@ -252,12 +539,10 @@ nextButton.addEventListener("click", prepareQuestion);
 restartButton.addEventListener("click", () => {
   score = 0;
   attempts = 0;
-  lastFlashCharacter = "";
   updateStats();
   prepareQuestion();
 });
 
-flashPrompt.addEventListener("click", revealFlashcard);
 document.querySelector("#ring-submit").addEventListener("click", submitRingChallenge);
 ringButton.addEventListener("pointerdown", (event) => {
   event.preventDefault();
